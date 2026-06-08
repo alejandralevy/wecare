@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 1.6cm 1.8cm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #1c2530; font-size: 10.5pt; line-height: 1.5; margin: 0;
+  }
+  h1 { font-size: 24pt; color: #0d7a8a; margin: 0 0 2pt; letter-spacing: -0.5px; }
+  h2 {
+    font-size: 14pt; color: #0d7a8a; margin: 22pt 0 6pt;
+    border-bottom: 2px solid #0d7a8a; padding-bottom: 3pt;
+  }
+  h3 { font-size: 11.5pt; color: #14323a; margin: 14pt 0 4pt; }
+  h4 { font-size: 10.5pt; color: #0d7a8a; margin: 10pt 0 3pt; text-transform: uppercase; letter-spacing: 0.5px; }
+  p { margin: 4pt 0; }
+  ul { margin: 4pt 0; padding-left: 18px; }
+  li { margin: 2pt 0; }
+  .sub { color: #5a6b78; font-size: 10pt; margin-top: 0; }
+  .tag {
+    display: inline-block; background: #e3f4f6; color: #0d7a8a;
+    font-size: 8.5pt; font-weight: 600; padding: 1pt 7pt; border-radius: 10px;
+    margin-right: 4pt; text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .callout {
+    background: #f0f9fb; border-left: 3px solid #0d7a8a;
+    padding: 8pt 12pt; margin: 8pt 0; border-radius: 0 4px 4px 0;
+  }
+  .callout.warn { background: #fdf3ec; border-left-color: #e0833a; }
+  .callout.key { background: #f3f0fb; border-left-color: #7a3ec3; }
+  table { width: 100%; border-collapse: collapse; margin: 8pt 0; font-size: 9.5pt; }
+  th { background: #0d7a8a; color: #fff; text-align: left; padding: 5pt 8pt; font-weight: 600; }
+  td { border: 1px solid #d4dde2; padding: 5pt 8pt; vertical-align: top; }
+  tr:nth-child(even) td { background: #f7fafb; }
+  .pill {
+    display: inline-block; font-size: 8pt; font-weight: 700; color: #fff;
+    padding: 1pt 7pt; border-radius: 10px; white-space: nowrap;
+  }
+  .p-gray { background: #788896; } .p-yellow { background: #d99e00; }
+  .p-blue { background: #2c88d9; } .p-indigo { background: #6558f5; }
+  .p-green { background: #207868; } .p-red { background: #d3455b; }
+  .p-orange { background: #e0833a; }
+  .cols { display: flex; gap: 14pt; }
+  .col { flex: 1; }
+  .pagebreak { page-break-before: always; }
+  .screen-box { border: 1px solid #cfdae0; border-radius: 6px; padding: 10pt 12pt; margin: 8pt 0; background: #fcfdfe; }
+  .muted { color: #5a6b78; font-size: 9.5pt; }
+  .lead { font-size: 11pt; color: #14323a; }
+  code { background: #eef3f5; padding: 0 4px; border-radius: 3px; font-size: 9.5pt; }
+</style>
+</head>
+<body>
+
+<h1>WeCare — Design Brief</h1>
+<p class="sub">Order management system for a medical supply distributor · Prototype context for Claude Design</p>
+
+<div class="callout">
+<strong>What this document is.</strong> A self-contained brief so a design tool can build the prototype with full context: the business, the chosen solution (an AI agent), the flow, the invoice states, and the two screens to design in depth — the Orders Dashboard and the Order Detail.
+</div>
+
+<h2>1 · Context</h2>
+
+<h4>The setup</h4>
+<p>This is a <strong>product challenge</strong>. A client, <strong>Alex</strong>, was interviewed about her business and her problem. The task: frame the real problem, explore approaches, pick one, and prototype it. This brief is the input for designing that prototype.</p>
+
+<h4>The client &amp; business</h4>
+<p>Alex runs a <strong>medical supply distributor</strong> that works with physical-therapy clinics treating <strong>lymphedema and breast-cancer patients</strong>. The product mix is mostly compression garments (sleeves, gauntlets, stockings), mastectomy bras and breast prostheses.</p>
+<p>How the business works: a therapist sends an order for a patient → the team collects documentation, verifies insurance, files prior authorizations if needed, places the order with the vendor, and manages billing → the vendor <strong>drop-ships</strong> directly to the patient → insurance (or the patient, if self-pay) pays.</p>
+
+<h4>The problem today</h4>
+<p>Everything runs inside a huge, fragile <strong>Excel</strong> sheet, with manual jumps to SharePoint (approvals), vendor portals (re-typing orders), DocuSign and Stripe. Key pains:</p>
+<ul>
+<li><strong>Too much manual work</strong> — manual entry, hand calculations, double data entry into vendor portals.</li>
+<li><strong>Disconnected systems</strong> — Excel, SharePoint, vendor portals, internal records, DocuSign, Stripe — none talk to each other.</li>
+<li><strong>Fragile data</strong> — hidden tables drive all logic; one broken field breaks everything.</li>
+<li><strong>Knowledge lives in people's heads</strong> — which codes need approval, prior auth, or a measurement form is "known internally, written nowhere".</li>
+<li><strong>No traceability and no formal order states.</strong></li>
+</ul>
+
+<h4>What Alex asked for</h4>
+<p>A clean, web-based, customizable internal tool where the team can enter orders and generate the documents they rely on: the <strong>encounter form</strong> (internal summary), the <strong>patient invoice</strong> (sent via DocuSign with a Stripe link), and the <strong>proof of delivery / POD</strong> (signed by the patient after delivery). With two master tables — products and fee schedules — so most fields auto-populate.</p>
+
+<h2>2 · The chosen solution — Approach 3: an AI agent</h2>
+<p class="lead">We evaluated three approaches and chose the third: <strong>an AI agent that runs the order process end-to-end</strong>, stopping only at critical points for a human to review and approve (human-in-the-loop). The human <strong>supervises</strong>, doesn't operate.</p>
+
+<div class="callout key">
+<strong>Design implication:</strong> because the agent does the work, the UI is for <strong>supervising</strong>, not for data entry. The home screen is not "a form to fill" — it's a <strong>queue that surfaces what needs human attention</strong>. The human lives in the exceptions.
+</div>
+
+<h4>The agent's journey</h4>
+<ul>
+<li><strong>Receives</strong> an order email from the therapist.</li>
+<li><strong>Extracts</strong> the data (patient, insurance, items, measurements) and creates the order.</li>
+<li><strong>Splits by completeness:</strong> all data present → <strong>Created</strong>; missing data → <strong>Draft</strong>, and the agent emails the therapist to collect what's missing.</li>
+<li><strong>Measurement check:</strong> if an item needs a measurement form and it's missing → emails the therapist and pauses.</li>
+<li><strong>Prior authorization (insurance / external):</strong> if an item needs it → waits for the payer to approve.</li>
+<li><strong>Manager approval (internal):</strong> if an HCPCS code needs it → stops and escalates to the manager queue (the critical human-in-the-loop point).</li>
+<li><strong>Generates</strong> the 3 PDFs, <strong>sends</strong> the invoice (DocuSign + Stripe).</li>
+<li><strong>Webhooks:</strong> on payment (Stripe) → sends the vendor order automatically; on signed POD (DocuSign) → triggers insurance billing.</li>
+<li><strong>Stops only at critical points;</strong> everything else flows on its own.</li>
+</ul>
+
+<div class="callout warn">
+<strong>Two different approvals — keep them distinct in the UI.</strong> <strong>Prior authorization</strong> is external (the insurance/payer authorizes in advance). <strong>Manager approval</strong> is internal (a manager at Alex's company signs off on certain HCPCS codes). Different approver, different meaning, different visual treatment.
+</div>
+
+<h4>Invoice / order states</h4>
+<table>
+<tr><th>State</th><th>Color</th><th>Meaning</th></tr>
+<tr><td><span class="pill p-orange">DRAFT</span></td><td>Orange</td><td>Incomplete — missing data or measurement</td></tr>
+<tr><td><span class="pill p-gray">CREATED</span></td><td>Gray</td><td>All data present</td></tr>
+<tr><td><span class="pill p-blue">WAITING PRIOR AUTH</span></td><td>Blue</td><td>Insurance authorizing (external)</td></tr>
+<tr><td><span class="pill p-yellow">PENDING APPROVAL</span></td><td>Yellow</td><td>Manager approving (internal)</td></tr>
+<tr><td><span class="pill p-red">REJECTED</span></td><td>Red</td><td>Manager declined — fix or cancel</td></tr>
+<tr><td><span class="pill p-blue">SENT</span></td><td>Blue</td><td>Invoice out (DocuSign + Stripe)</td></tr>
+<tr><td><span class="pill p-indigo">PAID</span></td><td>Indigo</td><td>Payment received → order to vendor</td></tr>
+<tr><td><span class="pill p-green">CLOSED / BILLED</span></td><td>Green</td><td>POD signed, insurance billed</td></tr>
+</table>
+
+<div class="pagebreak"></div>
+<h2>3 · Screen 1 — Orders Dashboard (home)</h2>
+<p class="muted">The thesis screen: "the system runs itself; you supervise what needs attention."</p>
+
+<h4>Top: quick-filter status cards</h4>
+<p>A row of cards, each a number + a one-click filter. Not generic filters — the states that matter:</p>
+<ul>
+<li><span class="pill p-red">⚠ Needs attention</span> — orders requiring a human action (default focus).</li>
+<li><span class="pill p-yellow">⏸ Pending approval</span> — waiting on the manager.</li>
+<li><span class="pill p-orange">📋 Missing info / measurement</span> — drafts the agent is collecting.</li>
+<li><span class="pill p-indigo">💰 Waiting payment</span> · <span class="pill p-blue">✍ Waiting signature</span> — flowing on their own via webhooks.</li>
+</ul>
+
+<h4>Main: orders table</h4>
+<p>Columns: <strong>Order #, Status</strong> (colored pill), <strong>Patient, Items</strong> (count or summary), <strong>Waiting on</strong> (what's blocking — measurement / prior auth / approval / payment / signature), <strong>Last activity</strong> (age, to spot stalls).</p>
+<div class="callout">
+<strong>Default sort = by attention.</strong> Orders needing a human (Pending approval, incomplete Draft) on top; orders the agent is handling on their own (waiting on a webhook) below and visually calmer. A healthy, auto-flowing order should barely "shout".
+</div>
+
+<h4>Notifications</h4>
+<p>Two kinds, visually distinct: <strong>action-required</strong> ("needs your approval", "measurement missing") vs <strong>informational</strong> ("order X was paid", "POD signed"). Action items are what matter in an agentic system.</p>
+
+<h4>Example data to show (use this — keep it consistent)</h4>
+<table>
+<tr><th>Order #</th><th>Status</th><th>Patient</th><th>Item</th><th>Waiting on</th></tr>
+<tr><td>ORD-1001</td><td><span class="pill p-yellow">PENDING APPROVAL</span></td><td>Maria Gonzalez (Medicare)</td><td>Medi Custom Arm Sleeve</td><td>Manager approval</td></tr>
+<tr><td>ORD-1004</td><td><span class="pill p-orange">DRAFT</span></td><td>Unknown (incomplete)</td><td>Medi Arm Sleeve</td><td>Measurement form</td></tr>
+<tr><td>ORD-1005</td><td><span class="pill p-blue">WAITING PRIOR AUTH</span></td><td>Linda Brooks (UHC)</td><td>Silicone Breast Prosthesis</td><td>Insurance</td></tr>
+<tr><td>ORD-1002</td><td><span class="pill p-indigo">PAID</span></td><td>Susan Carter (Aetna)</td><td>Medi Arm Sleeve ×2</td><td>—</td></tr>
+<tr><td>ORD-1006</td><td><span class="pill p-blue">SENT</span></td><td>Maria Gonzalez (Medicare)</td><td>Sigvaris Stocking</td><td>Payment</td></tr>
+<tr><td>ORD-1003</td><td><span class="pill p-green">CLOSED / BILLED</span></td><td>Linda Brooks (self-pay)</td><td>Jobst Mastectomy Bra</td><td>—</td></tr>
+</table>
+
+<div class="pagebreak"></div>
+<h2>4 · Screen 2 — Order Detail (with agent timeline)</h2>
+<p class="muted">The proof screen: shows it's an <strong>agent</strong>, not a form. Shows what the AI did and highlights what needs a human.</p>
+
+<div class="cols">
+<div class="col">
+<h4>Header</h4>
+<ul>
+<li>Order # + Status pill (colored).</li>
+<li>"Waiting on" indicator for the current step.</li>
+<li>Patient name + payer.</li>
+</ul>
+<h4>Order data</h4>
+<ul>
+<li>Patient, insurance, shipping address.</li>
+<li>Line items with their calculations (cost, billable, patient owes).</li>
+<li><strong>AI-filled fields marked as such</strong> — a small "completed by AI" badge / confidence hint, so the human knows what to verify.</li>
+<li>Self-pay → price defaults to MSRP.</li>
+</ul>
+<h4>Flags / alerts</h4>
+<ul>
+<li>Needs manager approval (internal).</li>
+<li>Needs prior auth (insurance).</li>
+<li>Needs measurement form (per line item — uploadable).</li>
+</ul>
+</div>
+<div class="col">
+<h4>Agent activity timeline (the star)</h4>
+<p class="muted">A vertical timeline that narrates what the agent did and where it stopped:</p>
+<ul>
+<li>✓ Order received from email</li>
+<li>✓ Data extracted (patient, items)</li>
+<li>✓ Measurement form OK</li>
+<li>⏸ <strong>Waiting: manager approval</strong> (current)</li>
+<li>○ Generate documents</li>
+<li>○ Send invoice · ○ Payment · ○ Vendor · ○ POD · ○ Billing</li>
+</ul>
+<h4>Documents</h4>
+<ul>
+<li>Encounter form · Patient invoice · POD.</li>
+<li>Each with state: generated / sent / signed.</li>
+</ul>
+<h4>Actions (contextual, few)</h4>
+<ul>
+<li>Approve / Reject (when pending).</li>
+<li>Edit · Resend · Upload measurement.</li>
+<li>Only the actions that make sense for the current state.</li>
+</ul>
+</div>
+</div>
+
+<div class="callout key">
+<strong>What makes these screens "Approach 3":</strong> the dashboard prioritizes by attention (you supervise, not operate); the detail shows the <strong>agent timeline</strong> and <strong>AI-filled badges</strong> (the system did the work, you check it). Without these, it would look like Approach 2 (a plain form-driven tool).
+</div>
+
+<h2>5 · Visual identity</h2>
+<div class="cols">
+<div class="col">
+<h4>Brand</h4>
+<p><strong>WeCare.</strong> Clinical but modern — clean, lots of white space, one teal accent. Trustworthy, calm, healthcare-appropriate. Not playful, not corporate-cold.</p>
+</div>
+<div class="col">
+<h4>Palette</h4>
+<p><span class="pill p-green" style="background:#0d7a8a">TEAL #0D7A8A</span> primary · neutrals (grays/white) for surface · state colors per the table above (gray / orange / blue / yellow / indigo / green / red).</p>
+</div>
+</div>
+
+<h4>Reference data (for realistic mock content)</h4>
+<table>
+<tr><th>Patients</th><th>Products (HCPCS · cost · MSRP)</th></tr>
+<tr><td>Maria Gonzalez — Medicare<br>Susan Carter — Aetna<br>Linda Brooks — Self-pay</td>
+<td>Medi Arm Sleeve 20-30 (A6545 · $42 · $120)<br>Medi Custom Arm Sleeve (A6549 · $95 · $260) — needs approval + prior auth<br>Jobst Mastectomy Bra (L8000 · $30 · $85)<br>Silicone Breast Prosthesis (L8030 · $180 · $420) — needs approval + prior auth</td></tr>
+</table>
+
+<h4>Deliverable</h4>
+<p>A clickable, high-fidelity prototype of the two screens above, navigable between them (dashboard → click an order → detail → back). Deployable as a static site.</p>
+
+</body>
+</html>
